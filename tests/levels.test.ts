@@ -64,6 +64,12 @@ describe('labirinto', () => {
     }
   });
 
+  it('laço vazio não impede os blocos seguintes', () => {
+    const level = mazeLevels[0];
+    const result = runMaze([{ kind: 'forever', id: 'vazio', body: [] }, move], level, 2);
+    expect(result.events.some((event) => event.kind === 'move')).toBe(true);
+  });
+
   it('bater na cerca encerra com crash', () => {
     const level = mazeLevels[0];
     const result = runMaze(mazeSolution(['R', 'F']), level, 2);

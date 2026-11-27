@@ -283,7 +283,7 @@ export class BirdSession {
     if (this.outcome) return;
     const { ops, blocks } = compileBird(this.workspace);
     const run = runBird(ops, this.level, blocks);
-    this.events = run.events;
+    this.events = run.outcome.status === 'timeout' ? run.events.slice(0, 80) : run.events;
     this.outcome = run.outcome;
     this.index = 0;
     this.finished = false;

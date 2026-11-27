@@ -139,10 +139,7 @@ export function runMaze(
           break;
         }
         case 'forever': {
-          if (op.body.length === 0) {
-            status = 'timeout';
-            return;
-          }
+          if (op.body.length === 0) break;
           while (status === 'running' && steps <= maxSteps) {
             execute(op.body, depth + 1);
           }

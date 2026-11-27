@@ -254,6 +254,7 @@ export function renderPlay(host: HTMLElement, game: GameId, levelId: number, go:
   async function showResult(outcome: RunOutcome): Promise<void> {
     const stamp = runStamp;
     if (resultOpen || generation !== stamp) return;
+    if (outcome.status !== 'win') return;
     resultOpen = true;
     setBusy(true);
     const stars: StarSet = scoreStars(

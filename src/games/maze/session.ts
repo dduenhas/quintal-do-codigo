@@ -153,7 +153,7 @@ export class MazeSession {
     if (this.outcome) return;
     const { ops, blocks } = compileMaze(this.workspace);
     const run = runMaze(ops, this.level, blocks);
-    this.events = run.events;
+    this.events = run.outcome.status === 'timeout' ? run.events.slice(0, 40) : run.events;
     this.outcome = run.outcome;
     this.index = 0;
     this.finished = false;

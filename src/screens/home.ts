@@ -5,7 +5,7 @@ import type { Go } from '../app/route';
 import type { GameId } from '../app/store';
 import { store } from '../app/store';
 import { screenTools } from '../ui/chrome';
-import { clear, el } from '../ui/ui';
+import { clear, el, modal, toast } from '../ui/ui';
 
 function actionLabel(game: GameId): string {
   const state = store.get().games[game];
@@ -48,6 +48,22 @@ function card(game: GameId, go: Go): HTMLElement {
   return article;
 }
 
+async function confirmReset(): Promise<void> {
+  const confirm = await modal({
+    title: 'Resetar o progresso?',
+    body: 'As estrelas e os programas de todas as fases somem. Os ajustes ficam.',
+    actions: [
+      { label: 'Resetar', value: 'yes', kind: 'danger' },
+      { label: 'Cancelar', value: 'no', kind: 'ghost' },
+    ],
+  });
+  if (confirm !== 'yes') return;
+  store.resetProgress();
+  audio.stopMusic();
+  if (store.get().settings.music) audio.setMusicEnabled(true);
+  toast('Progresso apagado.', 'ok');
+}
+
 export function renderHome(host: HTMLElement, go: Go): () => void {
   const draw = (): void => {
     clear(host);
@@ -66,9 +82,17 @@ export function renderHome(host: HTMLElement, go: Go): () => void {
     const cards = el('div', 'home-cards');
     cards.append(card('maze', go), card('bird', go));
 
+    const reset = el('button', 'btn btn-danger home-reset');
+    reset.type = 'button';
+    reset.textContent = 'Resetar progresso';
+    reset.addEventListener('click', () => {
+      audio.play('ui');
+      void confirmReset();
+    });
+
     const foot = el('p', 'home-foot');
     foot.innerHTML = `${icon('star')}<span>feito para crianças</span>`;
-    content.append(head, cards, foot);
+    content.append(head, cards, reset, foot);
     screen.append(bg, content);
     host.append(screen);
     document.title = 'Quintal do Código';

@@ -10,7 +10,6 @@ import * as PtBr from 'blockly/msg/pt-br';
 import { audio } from './audio/engine';
 import { findLevel } from './app/catalog';
 import type { Route } from './app/route';
-import { store } from './app/store';
 import { renderHome } from './screens/home';
 import { renderMap } from './screens/map';
 import { renderPlay } from './screens/play';
@@ -33,7 +32,7 @@ function quietMotion(): boolean {
 function settle(next: Route): Route {
   if (next.name !== 'play') return next;
   const level = findLevel(next.game, next.level);
-  if (!level || !store.isUnlocked(next.game, next.level)) return { name: 'map', game: next.game };
+  if (!level) return { name: 'map', game: next.game };
   return next;
 }
 

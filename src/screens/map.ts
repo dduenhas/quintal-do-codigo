@@ -1,10 +1,10 @@
-import { icon } from '../art/art';
 import { audio } from '../audio/engine';
 import { catalog, maxLevel } from '../app/catalog';
 import type { Go } from '../app/route';
 import type { GameId } from '../app/store';
 import { store } from '../app/store';
 import { screenTools } from '../ui/chrome';
+import { levelNav } from '../ui/level-nav';
 import { clear, el, iconButton, starsMarkup } from '../ui/ui';
 
 export function renderMap(host: HTMLElement, game: GameId, go: Go): () => void {
@@ -25,49 +25,71 @@ export function renderMap(host: HTMLElement, game: GameId, go: Go): () => void {
 
     const path = el('ol', 'map-path');
     const next = store.nextLevel(game, maxLevel(game));
-    info.levels.forEach((level, position) => {
-      const row = Math.floor(position / 5);
-      const col = position % 5;
-      const unlocked = store.isUnlocked(game, level.id);
+    info.levels.forEach((level) => {
       const item = el('li', 'map-item');
-      item.style.order = String(row * 5 + (row % 2 === 0 ? col : 4 - col));
-      const button = el('button', `map-node${level.id === next && unlocked ? ' is-next' : ''}${unlocked ? '' : ' is-locked'}`);
-      button.type = 'button';
-      button.disabled = !unlocked;
+      const node = el('div', `map-node${level.id === next ? ' is-next' : ''}`);
       const index = el('span', 'node-index');
       index.textContent = String(level.id);
       const name = el('span', 'node-name');
       name.textContent = level.name;
       const concept = el('span', 'node-concept');
       concept.textContent = level.concept;
-      button.append(index, name, concept);
-      if (unlocked) {
-        const stars = el('span', 'node-stars');
-        stars.innerHTML = starsMarkup(store.get().games[game].stars[level.id]);
-        button.append(stars);
-        const best = store.get().games[game].bestBlocks[level.id];
-        if (best !== undefined) {
-          const note = el('span', 'node-best');
-          note.textContent = `melhor: ${best} blocos`;
-          button.append(note);
-        }
-        button.addEventListener('click', () => {
-          audio.play('ui');
-          go({ name: 'play', game, level: level.id });
-        });
-      } else {
-        const lock = el('span', 'node-lock', icon('lock'));
-        button.append(lock);
+      const stars = el('span', 'node-stars');
+      stars.innerHTML = starsMarkup(store.get().games[game].stars[level.id]);
+      node.append(index, name, concept, stars);
+      const best = store.get().games[game].bestBlocks[level.id];
+      if (best !== undefined) {
+        const note = el('span', 'node-best');
+        note.textContent = `melhor: ${best} blocos`;
+        node.append(note);
       }
-      item.append(button);
+
+      const overlay = el('div', 'node-overlay');
+      overlay.setAttribute('role', 'group');
+      overlay.setAttribute('aria-label', `Fase ${level.id}, ${level.name}`);
+      const fresh = el('button', 'btn btn-danger');
+      fresh.type = 'button';
+      fresh.textContent = 'Iniciar novo';
+      fresh.addEventListener('click', () => {
+        audio.play('ui');
+        store.resetLevel(game, level.id);
+        go({ name: 'play', game, level: level.id });
+      });
+      const resume = el('button', 'btn');
+      resume.type = 'button';
+      resume.textContent = 'Continuar';
+      resume.addEventListener('click', () => {
+        audio.play('ui');
+        go({ name: 'play', game, level: level.id });
+      });
+      overlay.append(fresh, resume);
+      node.append(overlay);
+      node.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest('button')) return;
+        node.classList.toggle('is-open');
+      });
+      item.append(node);
       path.append(item);
     });
 
-    screen.append(head, path);
+    screen.append(head, levelNav(game, null, go), path);
     host.append(screen);
     document.title = `${info.title} · Quintal do Código`;
   };
 
+  const onPointer = (event: PointerEvent): void => {
+    if (!(event.target instanceof Node)) return;
+    host.querySelectorAll('.map-node.is-open').forEach((open) => {
+      if (!open.contains(event.target as Node)) open.classList.remove('is-open');
+    });
+  };
+  document.addEventListener('pointerdown', onPointer);
+
   draw();
-  return store.subscribe(draw);
+  const unsubscribe = store.subscribe(draw);
+  return () => {
+    document.removeEventListener('pointerdown', onPointer);
+    unsubscribe();
+  };
 }

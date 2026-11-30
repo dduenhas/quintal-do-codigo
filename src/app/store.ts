@@ -179,6 +179,17 @@ class Store {
     this.emit();
   }
 
+  resetLevel(game: GameId, level: number): void {
+    const progress = this.state.games[game];
+    delete progress.stars[level];
+    delete progress.bestBlocks[level];
+    delete this.state.programs[game][String(level)];
+    const prefix = `${game}:${level}:`;
+    this.state.seenHints = this.state.seenHints.filter((id) => !id.startsWith(prefix));
+    this.persist();
+    this.emit();
+  }
+
   rememberProgram(game: GameId, level: number, data: unknown): void {
     this.state.programs[game][String(level)] = data;
     this.persist();
@@ -193,10 +204,6 @@ class Store {
       (sum, set) => sum + set.filter(Boolean).length,
       0,
     );
-  }
-
-  isUnlocked(game: GameId, level: number): boolean {
-    return level <= this.state.games[game].unlocked;
   }
 
   nextLevel(game: GameId, maxLevel: number): number {

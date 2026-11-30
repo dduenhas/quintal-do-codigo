@@ -12,6 +12,7 @@ import type { BirdLevel, MazeLevel, RunOutcome, RunStatus, SessionProgress } fro
 import { countBlocks } from '../runtime/compiler';
 import { scoreStars } from '../runtime/stars';
 import { screenTools } from '../ui/chrome';
+import { levelNav } from '../ui/level-nav';
 import { el, iconButton, modal, starsMarkup, type ModalAction } from '../ui/ui';
 
 const PROGRAM_EVENTS = new Set<string>([
@@ -67,7 +68,7 @@ export function renderPlay(host: HTMLElement, game: GameId, levelId: number, go:
   stats.append(bonus, blocks);
 
   const hintBtn = iconButton('hint', 'Pedir dica');
-  head.append(back, titles, stats, hintBtn, screenTools(() => go({ name: 'home' })));
+  head.append(levelNav(game, level.id, go), back, titles, stats, hintBtn, screenTools(() => go({ name: 'home' })));
 
   const stage = el('section', 'play-stage');
   stage.setAttribute('aria-label', game === 'maze' ? 'Labirinto' : 'Céu');
